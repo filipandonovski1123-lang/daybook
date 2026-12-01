@@ -77,5 +77,9 @@ describe('plan storage', () => {
   it('rejects invalid edits with a readable message', async () => {
     const id = await P.createPlan(parsePlan('- Walk 20 min'), TODAY);
     await expect(P.updatePlan(id, { name: '' })).rejects.toThrow(/name/);
+    const plan = (await db.plans.get(id))!;
+    await P.savePlan({ ...plan, days: [{ ...plan.days[0]!, items: [...plan.days[0]!.items, { ...plan.days[0]!.items[0]!, id: 'blank', title: '  ' }] }] });
+    expect((await db.plans.get(id))!.days[0]!.items.map((i) => i.title)).toEqual(['Walk']);
+    await expect(P.savePlan({ ...plan, days: [{ ...plan.days[0]!, items: [] }] })).rejects.toThrow(/at least one/);
   });
 });

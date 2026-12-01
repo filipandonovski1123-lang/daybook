@@ -15,10 +15,19 @@ export async function createPlan(parsed: ParsedPlan, startDate: IsoDate, now = D
 
 /** Validates and saves an edited plan. Ticks for items that no longer exist are removed. */
 export async function savePlan(plan: Plan, now = Date.now()): Promise<void> {
-  const r = planSchema.safeParse({ ...plan, updatedAt: now });
+  if (!plan.name.trim()) throw new UserError('Give the plan a name.');
+  // Rows left blank in the editor are dropped rather than blocking the save.
+  const tidy: Plan = {
+    ...plan,
+    name: plan.name.trim(),
+    days: plan.days.map((d) => ({ ...d, label: d.label.trim(), items: d.items.map((i) => ({ ...i, title: i.title.trim() })).filter((i) => i.title) })),
+  };
+  if (!tidy.days.some((d) => d.items.length)) throw new UserError('Add at least one meal or exercise.');
+  const r = planSchema.safeParse({ ...tidy, updatedAt: now });
   if (!r.success) {
     const i = r.error.issues[0];
-    throw new UserError(i ? `Can’t save: ${i.path.join(' › ')} — ${i.message}` : 'Can’t save this plan.');
+    const where = i?.path.includes('days') ? ` (${i.path.includes('items') ? 'an item' : 'a day'})` : '';
+    throw new UserError(i ? `Can’t save${where}: ${i.message.replace(/^Too big: expected string to have <=(\d+) characters$/, 'keep it under $1 characters')}` : 'Can’t save this plan.');
   }
   const ids = new Set(r.data.days.flatMap((d) => d.items.map((i) => i.id)));
   ids.add(WATER);
