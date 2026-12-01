@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { UserError } from '../db/errors';
 import { db } from '../db/db';
 import { todayIn } from '../domain/dates';
+import type { BodyLog, Plan, PlanLog } from '../domain/plans';
 import type { Achievement, CustomChallenge, Attempt, Challenge, ChallengeProgress, EvidenceMeta, Habit, HabitEntry, IsoDate, Program, Reflection, Reminder, Settings } from '../domain/types';
 import { useToast } from './toast';
 
@@ -19,12 +20,16 @@ export interface AppData {
   reminders: Reminder[];
   achievements: Achievement[];
   customChallenges: CustomChallenge[];
+  plans: Plan[];
+  /** Keyed by `${planId}|${date}|${itemId}`. */
+  planLogs: Map<string, PlanLog>;
+  bodyLogs: BodyLog[];
 }
 
 async function load(): Promise<AppData | null> {
   const settings = await db.settings.get('settings');
   if (!settings) return null;
-  const [program, challenges, progress, habits, entries, attempts, evidence, reflections, reminders, achievements, customChallenges] = await Promise.all([
+  const [program, challenges, progress, habits, entries, attempts, evidence, reflections, reminders, achievements, customChallenges, plans, planLogs, bodyLogs] = await Promise.all([
     db.program.get('program'),
     db.challenges.orderBy('day').toArray(),
     db.progress.toArray(),
@@ -36,6 +41,9 @@ async function load(): Promise<AppData | null> {
     db.reminders.toArray(),
     db.achievements.toArray(),
     db.customChallenges.orderBy('updatedAt').reverse().toArray(),
+    db.plans.orderBy('updatedAt').reverse().toArray(),
+    db.planLogs.toArray(),
+    db.bodyLogs.orderBy('date').toArray(),
   ]);
   return {
     settings,
@@ -50,6 +58,9 @@ async function load(): Promise<AppData | null> {
     reminders: reminders.sort((a, b) => a.time.localeCompare(b.time)),
     achievements,
     customChallenges,
+    plans,
+    planLogs: new Map(planLogs.map((l) => [l.id, l])),
+    bodyLogs,
   };
 }
 

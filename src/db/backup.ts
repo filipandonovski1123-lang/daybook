@@ -16,6 +16,7 @@ import {
   settingsSchema,
   timerStateSchema,
 } from '../domain/types';
+import { bodyLogSchema, planLogSchema, planSchema } from '../domain/plans';
 import { db, SCHEMA_VERSION } from './db';
 
 export const APP_ID = 'thirty-day-challenge';
@@ -43,6 +44,9 @@ export const backupSchema = z.object({
     notificationLog: z.array(notificationLogSchema).optional().default([]),
     timers: z.array(timerStateSchema).optional().default([]),
     customChallenges: z.array(customChallengeSchema).optional().default([]),
+    plans: z.array(planSchema).max(200).optional().default([]),
+    planLogs: z.array(planLogSchema).optional().default([]),
+    bodyLogs: z.array(bodyLogSchema).optional().default([]),
   }),
 });
 export type Backup = z.infer<typeof backupSchema>;
@@ -90,6 +94,9 @@ export async function exportData(includeFiles: boolean, now = Date.now()): Promi
       notificationLog: [],
       timers: await db.timers.toArray(),
       customChallenges: await db.customChallenges.toArray(),
+      plans: await db.plans.toArray(),
+      planLogs: await db.planLogs.toArray(),
+      bodyLogs: await db.bodyLogs.toArray(),
     },
   };
 }
@@ -163,6 +170,9 @@ export async function importData(backup: Backup, opts: { keepLocalFiles?: boolea
     await db.achievements.bulkAdd(d.achievements);
     await db.timers.bulkAdd(d.timers);
     await db.customChallenges.bulkAdd(d.customChallenges);
+    await db.plans.bulkAdd(d.plans);
+    await db.planLogs.bulkAdd(d.planLogs);
+    await db.bodyLogs.bulkAdd(d.bodyLogs);
   });
 }
 

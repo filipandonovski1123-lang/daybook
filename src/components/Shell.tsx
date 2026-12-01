@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { BookOpen, Library as LibraryIcon, CalendarDays, ChartNoAxesColumn, Ellipsis, LayoutGrid, ListChecks, NotebookPen, Settings as SettingsIcon, Target } from 'lucide-react';
+import { BookOpen, Dumbbell, Library as LibraryIcon, CalendarDays, ChartNoAxesColumn, Ellipsis, LayoutGrid, ListChecks, NotebookPen, Settings as SettingsIcon, Target } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { syncAchievements } from '../db/actions';
@@ -15,6 +15,7 @@ const SIDEBAR = [
   { to: '/calendar', label: 'Calendar', icon: CalendarDays, end: false },
   { to: '/challenge', label: 'Challenge', icon: Target, end: false },
   { to: '/habits', label: 'Habits', icon: ListChecks, end: false },
+  { to: '/plans', label: 'Plans', icon: Dumbbell, end: false },
   { to: '/progress', label: 'Progress', icon: ChartNoAxesColumn, end: false },
   { to: '/reflection', label: 'Reflections', icon: NotebookPen, end: false },
 ] as const;
@@ -22,6 +23,7 @@ const SIDEBAR = [
 const TABS = [
   { to: '/', label: 'Today', icon: LayoutGrid, end: true },
   { to: '/calendar', label: 'Calendar', icon: CalendarDays, end: false },
+  { to: '/plans', label: 'Plans', icon: Dumbbell, end: false },
   { to: '/progress', label: 'Progress', icon: ChartNoAxesColumn, end: false },
   { to: '/more', label: 'More', icon: Ellipsis, end: false },
 ] as const;
@@ -102,7 +104,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       {/* Mobile bottom navigation */}
       <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-4">
+        <div className="mx-auto grid max-w-md grid-cols-5">
           {TABS.map((n) => (
             <NavLink
               key={n.to}

@@ -4,6 +4,7 @@ import { db } from '../db/db';
 import { addDays } from '../domain/dates';
 import { dayAdherence } from '../domain/habits';
 import { dueReminders, reminderMessage } from '../domain/reminders';
+import { duePlanNotices } from '../domain/plans';
 import { programDayFor } from '../domain/schedule';
 import type { ReminderType } from '../domain/types';
 import { useApp } from './appData';
@@ -11,8 +12,10 @@ import { showSystemNotification } from './notifications';
 
 export interface InAppReminder {
   key: string;
-  type: ReminderType;
+  type: ReminderType | 'plan';
   title: string;
+  /** Where tapping the banner goes. */
+  to?: string;
   body: string;
   at: number;
 }
@@ -77,6 +80,24 @@ export function ReminderScheduler({ children }: { children: ReactNode }) {
         // Always surface inside the app too when it's visible (OS banners are often hidden for the focused app).
         if (!shownBySystem || document.visibilityState === 'visible') {
           setInApp((cur) => [...cur.filter((x) => x.key !== `${d.reminder.id}|${d.date}`), { key: `${d.reminder.id}|${d.date}`, type: d.reminder.type, ...msg, at: d.fireAt }]);
+        }
+      }
+      // Diet and workout plan reminders: one per timed item per day, plus an optional day summary.
+      const delivered = new Set((await db.notificationLog.where('date').aboveOrEqual(addDays(today, -1)).toArray()).map((l) => l.id));
+      for (const n of duePlanNotices(data.plans, data.planLogs, data.settings, t, delivered)) {
+        if (cancelled) return;
+        const method = n.suppressed ? 'suppressed' : n.delivery;
+        if (!(await claimNotification(n.key, n.date, method, t))) continue;
+        if (n.suppressed) continue;
+        let shown = false;
+        if (n.delivery === 'system') {
+          const r = await showSystemNotification(n.title, n.body, `${n.key}-${n.date}`, `./#/plans/${n.planId}`);
+          shown = r.ok;
+          if (!r.ok) setLastError(r.reason);
+        }
+        if (!shown || document.visibilityState === 'visible') {
+          const key = `${n.key}|${n.date}`;
+          setInApp((cur) => [...cur.filter((x) => x.key !== key), { key, type: 'plan', title: n.title, body: n.body, at: n.fireAt, to: `/plans/${n.planId}` }]);
         }
       }
       await pruneNotificationLog(addDays(today, -14));

@@ -16,6 +16,10 @@ import { ReminderScheduler } from './lib/reminderScheduler';
 
 const ProgressPage = lazy(() => import('./features/progress/ProgressPage'));
 const ToolsPage = lazy(() => import('./features/tools/ToolsPage'));
+const PlansPage = lazy(() => import('./features/plans/PlansPage').then((m) => ({ default: m.PlansPage })));
+const ImportPage = lazy(() => import('./features/plans/ImportPage').then((m) => ({ default: m.ImportPage })));
+const PlanDetailPage = lazy(() => import('./features/plans/PlanDetailPage').then((m) => ({ default: m.PlanDetailPage })));
+const PlanEditPage = lazy(() => import('./features/plans/PlanEditPage').then((m) => ({ default: m.PlanEditPage })));
 
 /** The app itself, once set up. Loaded on demand so the landing page doesn't download it. */
 export default function AppRoutes() {
@@ -41,6 +45,10 @@ export default function AppRoutes() {
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/tools" element={<ToolsPage />} />
                 <Route path="/tools/:tool" element={<ToolsPage />} />
+                <Route path="/plans" element={<PlansPage />} />
+                <Route path="/plans/new" element={<ImportPage />} />
+                <Route path="/plans/:id" element={<PlanDetailPage />} />
+                <Route path="/plans/:id/edit" element={<PlanEditPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </PageTransition>

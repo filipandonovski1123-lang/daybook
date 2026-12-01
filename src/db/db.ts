@@ -19,9 +19,10 @@ import type {
   Settings,
   TimerState,
 } from '../domain/types';
+import type { BodyLog, Plan, PlanLog } from '../domain/plans';
 
 /** Bump with a new `this.version(n)` block (and an `.upgrade()` if data needs reshaping). */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 export class ChallengeDB extends Dexie {
   settings!: EntityTable<Settings, 'id'>;
@@ -40,6 +41,9 @@ export class ChallengeDB extends Dexie {
   notificationLog!: EntityTable<NotificationLog, 'id'>;
   timers!: EntityTable<TimerState, 'id'>;
   customChallenges!: EntityTable<CustomChallenge, 'id'>;
+  plans!: EntityTable<Plan, 'id'>;
+  planLogs!: EntityTable<PlanLog, 'id'>;
+  bodyLogs!: EntityTable<BodyLog, 'id'>;
 
   constructor(name = 'thirty-day-challenge') {
     super(name);
@@ -149,6 +153,8 @@ export class ChallengeDB extends Dexie {
           s.palette ??= 'editorial';
         });
       });
+    // v8: imported diet and workout plans, their daily ticks, and an optional body-weight log.
+    this.version(8).stores({ plans: 'id, kind, updatedAt', planLogs: 'id, planId, date', bodyLogs: 'id, date' });
   }
 }
 
@@ -171,6 +177,9 @@ export const ALL_TABLES = [
   'notificationLog',
   'timers',
   'customChallenges',
+  'plans',
+  'planLogs',
+  'bodyLogs',
 ] as const;
 export type TableName = (typeof ALL_TABLES)[number];
 

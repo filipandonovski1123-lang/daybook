@@ -30,7 +30,9 @@ self.addEventListener('notificationclick', (event) => {
       const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       for (const c of all) {
         if ('focus' in c) {
-          await c.focus();
+          const w = await c.focus();
+          // Open the screen the reminder is about (e.g. a plan), not just the app.
+          if (w && 'navigate' in w && w.url !== url) await w.navigate(url).catch(() => undefined);
           return;
         }
       }

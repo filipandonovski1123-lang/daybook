@@ -1,9 +1,10 @@
-import { Award, ChevronRight, Library, List, ListChecks, NotebookPen, Settings, Target, Timer } from 'lucide-react';
+import { Award, ChevronRight, Dumbbell, Library, List, ListChecks, NotebookPen, Settings, Target, Timer } from 'lucide-react';
 import { Link } from 'react-router';
 import { PageHeader } from '../../components/ui';
 
 const ITEMS = [
   { to: '/challenge', label: 'Today’s challenge', hint: 'Detail, measurements and evidence', icon: Target },
+  { to: '/plans', label: 'Plans', hint: 'Workouts and meal plans: import, tick off, reminders', icon: Dumbbell },
   { to: '/habits', label: 'Habits', hint: 'Weekly rotation, targets and history', icon: ListChecks },
   { to: '/summary', label: 'Summary', hint: 'Your program at a glance — shareable', icon: Award },
   { to: '/reflection', label: 'Reflections', hint: 'Evening check-in and journal', icon: NotebookPen },

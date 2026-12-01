@@ -22,6 +22,7 @@ import { RestDayPanel } from './RestDay';
 import { BackupNudge } from './BackupNudge';
 import { challengeLabel } from '../../data/tracks';
 import { TrackSymbol } from '../../components/TrackSymbol';
+import { TodayPlans } from '../plans/shared';
 
 export function TodayPage() {
   const { data, today } = useApp();
@@ -108,6 +109,8 @@ export function TodayPage() {
       </div>
 
       <ProgressSummary date={date} challenge={challenge} className="mt-4 md:hidden" />
+
+      <TodayPlans date={date} />
 
       {view.catchUps.length > 0 && isToday && (
         <section className="mt-8" aria-labelledby="catchup-title">
@@ -228,8 +231,17 @@ function ReminderBanners() {
         <div key={r.key} className="flex items-start gap-3 rounded-xl border border-line bg-surface px-4 py-3">
           <Bell className="mt-0.5 size-4 shrink-0 text-slate" strokeWidth={1.7} aria-hidden />
           <div className="min-w-0 flex-1 text-[13.5px]">
-            <p className="font-medium text-ink">{r.title}</p>
-            <p className="text-ink-2">{r.body}</p>
+            {r.to ? (
+              <Link to={r.to} onClick={() => dismiss(r.key)} className="block">
+                <span className="block font-medium text-ink">{r.title}</span>
+                <span className="block text-ink-2">{r.body}</span>
+              </Link>
+            ) : (
+              <>
+                <p className="font-medium text-ink">{r.title}</p>
+                <p className="text-ink-2">{r.body}</p>
+              </>
+            )}
           </div>
           <button type="button" className="text-ink-3 hover:text-ink" aria-label="Dismiss reminder" onClick={() => dismiss(r.key)}>
             <X className="size-4" />

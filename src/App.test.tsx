@@ -24,7 +24,7 @@ describe('app', () => {
   it('shows a landing page with every skill track before setup', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByRole('heading', { name: 'Build real skills, one day at a time.', level: 1 });
+    await screen.findByRole('heading', { name: 'Build real skills, one day at a time.', level: 1 }, { timeout: 10_000 });
     for (const t of ['Focus & Discipline', 'Money', 'Self-Reliance']) expect(screen.getByText(t)).toBeInTheDocument();
     expect(screen.queryByText('One new skill a day.')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start' }));
@@ -35,7 +35,7 @@ describe('app', () => {
     const user = userEvent.setup();
     render(<App />);
     // New visitors land on the landing page first.
-    await screen.findByRole('heading', { name: 'Build real skills, one day at a time.', level: 1 });
+    await screen.findByRole('heading', { name: 'Build real skills, one day at a time.', level: 1 }, { timeout: 10_000 });
     await user.click(screen.getAllByRole('button', { name: 'Start your plan' })[0]!);
     await screen.findByText('One new skill a day.');
     await user.type(screen.getByLabelText(/What should we call you/), 'Sam');
@@ -63,7 +63,8 @@ describe('app', () => {
     await user.click(screen.getByRole('button', { name: 'Continue' }));
     await user.click(screen.getByRole('button', { name: 'Start my program' }));
 
-    await screen.findByText(/starts in 1 day/);
+    // The app chunk loads lazily after onboarding; give it time on a busy machine.
+    await screen.findByText(/starts in 1 day/, undefined, { timeout: 10_000 });
     expect((await db.program.get('program'))?.startDate).toBe(tomorrow);
     expect((await db.settings.get('settings'))?.hardMode).toBe(false);
     expect((await db.program.get('program'))?.length).toBe(14);
