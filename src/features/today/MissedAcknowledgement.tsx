@@ -1,7 +1,8 @@
 import { CalendarX2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, Card, Checkbox, Field, Input, Select, Textarea } from '../../components/ui';
+import clsx from 'clsx';
+import { Badge, Button, Card, Checkbox, Field, Input, Textarea } from '../../components/ui';
 import { acknowledgeMissed } from '../../db/actions';
 import { addDays, formatDate } from '../../domain/dates';
 import { ackResponse, MISSED_ADJUSTMENTS, MISSED_REASONS } from '../../domain/messages';
@@ -44,6 +45,7 @@ function AckForm({ challenge, others, required, onDone }: { challenge: Challenge
   const [date, setDate] = useState(addDays(today, 1));
   const [note, setNote] = useState('');
   const [applyAll, setApplyAll] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   const bulk = applyAll && adjustment !== 'reschedule' && others.length > 0;
   const save = useAction(async () => {
     const ack = { reason: reason as MissedReason, adjustment: adjustment as MissedAdjustment, note, rescheduleTo: adjustment === 'reschedule' ? date : null };
@@ -60,40 +62,30 @@ function AckForm({ challenge, others, required, onDone }: { challenge: Challenge
         </Link>{' '}
         was due {formatDate(original, 'short')} and wasn’t finished. {required ? 'You missed this target. What prevented it, and what are you changing?' : 'What got in the way? Pick an adjustment, or leave it for now.'}
       </p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Field label="What prevented it?" htmlFor={`r-${challenge.id}`}>
-          <Select id={`r-${challenge.id}`} value={reason} onChange={(e) => setReason(e.target.value as MissedReason)}>
-            <option value="" disabled>
-              Choose a reason
-            </option>
-            {Object.entries(MISSED_REASONS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Practical adjustment" htmlFor={`a-${challenge.id}`}>
-          <Select id={`a-${challenge.id}`} value={adjustment} onChange={(e) => setAdjustment(e.target.value as MissedAdjustment)}>
-            <option value="" disabled>
-              Choose an adjustment
-            </option>
-            {Object.entries(MISSED_ADJUSTMENTS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        {adjustment === 'reschedule' && (
+      <ChipGroup label="What prevented it?" value={reason} onChange={setReason} options={Object.entries(MISSED_REASONS).map(([k, v]) => ({ value: k as MissedReason, label: v.label }))} />
+      <ChipGroup label="What will you do?" value={adjustment} onChange={setAdjustment} options={Object.entries(MISSED_ADJUSTMENTS).map(([k, v]) => ({ value: k as MissedAdjustment, label: v }))} />
+      {adjustment === 'reschedule' && (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
           <Field label="Catch-up date" htmlFor={`d-${challenge.id}`}>
-            <Input id={`d-${challenge.id}`} type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} />
+            <Input id={`d-${challenge.id}`} type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className="w-44" />
           </Field>
-        )}
-        <Field label="Note (optional)" htmlFor={`n-${challenge.id}`} className="sm:col-span-2">
-          <Textarea id={`n-${challenge.id}`} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} className="min-h-[56px]" />
+          <Button size="sm" variant={date === today ? 'primary' : 'secondary'} onClick={() => setDate(today)}>
+            Today
+          </Button>
+          <Button size="sm" variant={date === addDays(today, 1) ? 'primary' : 'secondary'} onClick={() => setDate(addDays(today, 1))}>
+            Tomorrow
+          </Button>
+        </div>
+      )}
+      {noteOpen ? (
+        <Field label="Note (optional)" htmlFor={`n-${challenge.id}`} className="mt-3">
+          <Textarea id={`n-${challenge.id}`} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} className="min-h-[56px]" autoFocus />
         </Field>
-      </div>
+      ) : (
+        <button type="button" className="mt-3 text-[13px] text-ink-3 hover:text-ink" onClick={() => setNoteOpen(true)}>
+          + Add a note
+        </button>
+      )}
       {others.length > 0 && (
         <div className="mt-3">
           <Checkbox checked={applyAll} onChange={setApplyAll} disabled={adjustment === 'reschedule'} label={<span className="text-sm">Apply to all {others.length + 1} missed challenges{adjustment === 'reschedule' ? ' (pick catch-up dates one at a time)' : ''}</span>} />
@@ -113,5 +105,28 @@ function AckForm({ challenge, others, required, onDone }: { challenge: Challenge
         </Button>
       </div>
     </div>
+  );
+}
+
+/** One-tap choices instead of a dropdown: fewer taps, and every option is visible. */
+function ChipGroup<T extends string>({ label, value, onChange, options }: { label: string; value: T | ''; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+  return (
+    <fieldset className="mt-4">
+      <legend className="mb-1.5 text-[13px] font-medium text-ink-2">{label}</legend>
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={value === o.value}
+            onClick={() => onChange(o.value)}
+            className={clsx('rounded-full border px-3 py-1.5 text-[13px] transition-colors', value === o.value ? 'border-slate bg-slate-soft text-slate' : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink')}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }

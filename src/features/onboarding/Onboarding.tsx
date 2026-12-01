@@ -110,6 +110,7 @@ export function Onboarding() {
                 </div>
                 <p className="mt-2 text-xs text-ink-3">Tailors the suggested skills and how challenges are worded. Change it any time in Settings.</p>
               </fieldset>
+              <p className="mt-5 rounded-lg bg-surface-2 px-3 py-2.5 text-[13px] text-ink-2">In a hurry? <strong className="font-medium text-ink">Quick start</strong> begins tomorrow with recommended challenges, habits and reminders. Everything can be changed later.</p>
             </StepBody>
           )}
 
@@ -186,6 +187,21 @@ export function Onboarding() {
             <Button variant="ghost" onClick={() => setStep((s) => s - 1)} disabled={step === 0} icon={<ArrowLeft className="size-4" />}>
               Back
             </Button>
+            {step === 0 && (
+              <Button
+                variant="ghost"
+                className="ml-auto"
+                busy={finish.busy}
+                title="Starts tomorrow with the recommended challenges, habits and reminders. Change anything later in Settings."
+                onClick={() => {
+                  // Skip the remaining steps: tomorrow, recommended plan for the chosen life stage, default habits and reminders.
+                  const d = newDraft(form.equipment, lib.items, form.lifeStage);
+                  void finish.run({ ...form, startDate: addDays(today, 1), plan: d.plan, mode: d.mode, themes: d.themes, curve: d.curve, restEvery: d.restEvery, tracks: d.tracks, timeBudget: d.timeBudget, wildcards: d.wildcards, includeFun: d.includeFun });
+                }}
+              >
+                Quick start
+              </Button>
+            )}
             {step < STEPS.length - 1 ? (
               <Button variant="primary" onClick={next} disabled={!canNext} icon={<ArrowRight className="size-4" />} className="flex-row-reverse">
                 {cur === 'Start date' && !form.startDate ? 'Pick a date' : 'Continue'}

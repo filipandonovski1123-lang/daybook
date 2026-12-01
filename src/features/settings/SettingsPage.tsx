@@ -7,8 +7,9 @@ import { LIFE_STAGES } from '../../data/tracks';
 import { changeStartDate, programHasStarted, updateReminder, updateSettings } from '../../db/actions';
 import { deleteAllData, importData, parseBackup, type ParseResult } from '../../db/backup';
 import { saveBackup } from '../../lib/backupFile';
-import { formatDate, formatInstant, isValidIso } from '../../domain/dates';
+import { formatDate, formatInstant, formatTime, isValidIso, todayIn } from '../../domain/dates';
 import { buildIcs } from '../../domain/ics';
+import { buildPlanIcs } from '../../domain/plans';
 import { REMINDER_LABEL, upcomingSchedule } from '../../domain/reminders';
 import { endDateFor } from '../../domain/schedule';
 import type { Palette, Reminder, Settings } from '../../domain/types';
@@ -259,6 +260,27 @@ function RemindersSection() {
           </div>
         ))}
 
+        {data.plans.length > 0 && (
+          <div className="rounded-xl border border-line p-3">
+            <p className="text-[13px] font-semibold text-ink-2">Plan reminders</p>
+            <ul className="mt-1.5 divide-y divide-line text-sm">
+              {data.plans.map((p) => {
+                const timed = p.days.flatMap((d) => d.items).filter((i) => i.time).length;
+                const state = !p.active ? 'Paused' : !p.notify.items && !p.notify.summaryAt ? 'Off' : [p.notify.items && timed ? `${timed} timed item${timed === 1 ? '' : 's'}` : null, p.notify.summaryAt ? `summary ${formatTime(p.notify.summaryAt)}` : null].filter(Boolean).join(' · ') || 'No times set';
+                return (
+                  <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+                    <Link to={`/plans/${p.id}`} className="min-w-0 truncate hover:underline">
+                      {p.name}
+                    </Link>
+                    <span className="shrink-0 text-[12.5px] text-ink-3">{state}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-1 text-xs text-ink-3">Set times and wording on each plan’s Reminders tab. Quiet hours below apply to them too.</p>
+          </div>
+        )}
+
         <div className="rounded-xl border border-line p-3">
           <Switch checked={quiet.enabled} onChange={(v) => void saveSettings.run({ quietHours: { ...quiet, enabled: v } })} label="Quiet hours" description="No reminders are delivered inside this window." />
           {quiet.enabled && (
@@ -318,6 +340,20 @@ function RemindersSection() {
             <Button size="sm" icon={<CalendarPlus className="size-4" />} onClick={exportIcs} disabled={!data.reminders.some((r) => r.enabled)}>
               Add to calendar (.ics)
             </Button>
+            {data.plans.some((p) => p.active) && (
+              <Button
+                size="sm"
+                icon={<CalendarPlus className="size-4" />}
+                onClick={() => {
+                  const { ics, events } = buildPlanIcs(data.plans, data.settings.timezone, todayIn(data.settings.timezone, now), 28);
+                  if (!events) return toast.show('None of your plans have timed reminders yet.', { tone: 'info' });
+                  downloadText('daybook-plan-reminders.ics', ics, 'text/calendar');
+                  toast.show(`Calendar file with ${events} plan reminders for the next 4 weeks downloaded.`, { tone: 'info' });
+                }}
+              >
+                Add plan reminders to calendar
+              </Button>
+            )}
           </div>
           {support.permission === 'denied' && (
             <p className="mt-2 flex items-start gap-1.5 text-xs text-ink-3">

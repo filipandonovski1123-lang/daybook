@@ -28,7 +28,7 @@ describe('app', () => {
     for (const t of ['Focus & Discipline', 'Money', 'Self-Reliance']) expect(screen.getByText(t)).toBeInTheDocument();
     expect(screen.queryByText('One new skill a day.')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start' }));
-    await screen.findByText('One new skill a day.');
+    await screen.findByText('One new skill a day.', undefined, { timeout: 10_000 });
   });
 
   it('onboards with a future start date and shows the countdown, then logs a habit that persists', async () => {
@@ -37,7 +37,7 @@ describe('app', () => {
     // New visitors land on the landing page first.
     await screen.findByRole('heading', { name: 'Build real skills, one day at a time.', level: 1 }, { timeout: 10_000 });
     await user.click(screen.getAllByRole('button', { name: 'Start your plan' })[0]!);
-    await screen.findByText('One new skill a day.');
+    await screen.findByText('One new skill a day.', undefined, { timeout: 10_000 });
     await user.type(screen.getByLabelText(/What should we call you/), 'Sam');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 

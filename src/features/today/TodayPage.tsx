@@ -20,6 +20,7 @@ import { HabitRow } from '../habits/HabitRow';
 import { MissedAcknowledgement } from './MissedAcknowledgement';
 import { RestDayPanel } from './RestDay';
 import { BackupNudge } from './BackupNudge';
+import { NotifyPrompt } from './NotifyPrompt';
 import { challengeLabel } from '../../data/tracks';
 import { TrackSymbol } from '../../components/TrackSymbol';
 import { TodayPlans } from '../plans/shared';
@@ -91,6 +92,7 @@ export function TodayPage() {
       {isToday && (
         <div className="mt-5 space-y-3 empty:hidden">
           <ReminderBanners />
+          <NotifyPrompt />
           <BackupNudge />
           {hard && view.phase === 'active' && <HardModeLine view={view} />}
           {view.unacknowledgedMissed.length > 0 && <MissedAcknowledgement challenges={view.unacknowledgedMissed} required={hard} />}
